@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101112">
+<title>Transcribe</title>
+<style>
+:root{color-scheme:dark;--bg:#101112;--panel:#1b1d1f;--panel2:#242729;--line:#303437;--muted:#9ba3a7;--green:#50e08b;--text:#f4f6f5;--red:#ff6868}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(760px,100%);margin:auto;padding:24px 17px 48px}
+header{display:flex;align-items:center;justify-content:space-between;margin:10px 0 24px}
+.brand{font-size:25px;font-weight:800;letter-spacing:-.8px}.brand span{color:var(--green)}
+.pill{font-size:11px;color:var(--green);border:1px solid #28583c;padding:6px 9px;border-radius:99px}
+h2{font-size:17px;margin:0 0 14px}p.hint{font-size:13px;color:var(--muted);line-height:1.55;margin:7px 0 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:15px}
+.rec-panel{text-align:center;padding:25px 18px}
+.status{font-size:13px;color:var(--muted);margin-bottom:12px}.timer{font-size:37px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:1px;margin-bottom:20px}
+.mic{width:82px;height:82px;border-radius:50%;border:0;background:var(--green);color:#092113;font-size:30px;display:grid;place-items:center;margin:0 auto 18px;cursor:pointer;box-shadow:0 0 0 9px #50e08b16}
+.mic.recording{background:var(--red);color:white;box-shadow:0 0 0 9px #ff68681a}
+button,.filelabel{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:12px 15px;border-radius:12px;font-size:14px;font-weight:650;cursor:pointer}
+button.primary{background:var(--green);color:#092113;border-color:var(--green)}
+button:disabled{opacity:.4;cursor:not-allowed}.actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+input[type=file]{display:none}.filelabel{display:inline-flex;align-items:center;gap:7px}
+.field{display:flex;flex-direction:column;gap:8px;margin:12px 0}.field label{font-size:13px;color:var(--muted)}
+select,textarea,input[type=text]{width:100%;background:#111415;border:1px solid var(--line);border-radius:11px;color:var(--text);padding:12px;font:inherit}
+textarea{min-height:190px;line-height:1.65;resize:vertical}
+.progress{height:6px;background:#303638;border-radius:10px;overflow:hidden;margin:12px 0}.progress>i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+#log{font-size:12px;color:var(--muted);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.list{display:flex;flex-direction:column;gap:9px}.item{background:#141718;border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;gap:12px;align-items:center}
+.item-main{min-width:0;flex:1}.item-title{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item-meta{font-size:11px;color:var(--muted);margin-top:5px}
+.item-actions{display:flex;gap:6px;flex-wrap:wrap}.item-actions button{padding:8px 10px;font-size:12px}
+.notice{border-left:3px solid #d9a441;padding:10px 12px;background:#272318;border-radius:8px;color:#e8d6ad;font-size:12px;line-height:1.55;margin-top:12px}
+.small{font-size:11px;color:var(--muted)}.empty{text-align:center;color:var(--muted);font-size:13px;padding:20px 5px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+@media(min-width:620px){.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two .panel{margin-bottom:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">TRANS<span>CRIBE</span></div><div class="pill">PERSONAL VOICE MEMO</div></header>
+
+<section class="panel rec-panel">
+  <div class="status" id="recStatus">녹음할 준비가 되었어요</div>
+  <div class="timer" id="timer">00:00</div>
+  <button class="mic" id="recordBtn" aria-label="녹음 시작">🎙</button>
+  <div class="actions">
+    <button id="pauseBtn" disabled>일시정지</button>
+    <button id="stopBtn" disabled>녹음 종료 · 저장</button>
+  </div>
+  <p class="hint">녹음은 이 브라우저에서 진행됩니다. 녹음 파일은 현재 기기의 브라우저 저장 공간에 보관합니다.</p>
+</section>
+
+<div class="two">
+<section class="panel">
+  <h2>음성 파일 가져오기</h2>
+  <label class="filelabel" for="audioInput">＋ 파일 선택</label>
+  <input id="audioInput" type="file" accept="audio/*">
+  <p class="hint">iPhone의 파일 앱 등에 저장된 음성 파일을 가져올 수 있어요.</p>
+</section>
+<section class="panel">
+  <h2>한국어 자동 전사</h2>
+  <div class="field"><label for="modelSelect">인식 모델</label>
+    <select id="modelSelect">
+      <option value="onnx-community/whisper-base">Whisper Base · 가벼운 테스트</option>
+      <option value="onnx-community/whisper-small" selected>Whisper Small · 정확도 우선</option>
+      <option value="onnx-community/whisper-tiny">Whisper Tiny · 빠른 테스트</option>
+    </select>
+  </div>
+  <button class="primary" id="transcribeBtn" disabled>선택한 녹음 전사하기</button>
+  <div class="progress"><i id="progressBar"></i></div>
+  <div id="log">음성 파일을 녹음하거나 가져오면 전사를 시작할 수 있습니다.</div>
+  <div class="notice">첫 실행 시 모델 파일을 인터넷에서 내려받습니다. Whisper Small은 용량과 메모리 사용량이 커서 iPhone에서 느리거나 실행되지 않을 수 있습니다. 현재는 기기별 성능을 확인하는 시험 단계입니다.</div>
+</section>
+</div>
+
+<section class="panel">
+  <h2>전사문 편집</h2>
+  <textarea id="transcript" placeholder="전사 결과가 여기에 표시됩니다. 직접 수정할 수도 있어요."></textarea>
+  <div class="actions" style="justify-content:flex-start;margin-top:10px">
+    <button id="saveTextBtn" disabled>텍스트 저장</button>
+    <button id="downloadTextBtn" disabled>TXT 내보내기</button>
+    <button id="copyBtn" disabled>복사</button>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>저장된 녹음</h2>
+  <div id="recordings" class="list"><div class="empty">아직 저장된 녹음이 없습니다.</div></div>
+</section>
+<p class="small">실험용 웹앱 · GitHub Pages 배포 테스트용 · 브라우저 저장 데이터를 삭제하면 저장된 녹음과 전사문도 사라질 수 있습니다.</p>
+</main>
+
+<script type="module">
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+env.allowLocalModels = false;
+env.useBrowserCache = true;
+
+const $ = id => document.getElementById(id);
+let db, recorder, chunks=[], stream, startedAt=0, elapsed=0, ticker=null, selectedId=null, asr=null, currentBlob=null;
+const DB_NAME='transcribe_local_db', STORE='items';
+
+function openDB(){return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+});}
+function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE);}
+function allItems(){return new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result.sort((a,b)=>b.created-a.created));r.onerror=()=>rej(r.error);});}
+function putItem(item){return new Promise((res,rej)=>{const r=tx('readwrite').put(item);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});}
+function fmtTime(s){return new Date(s*1000).toISOString().slice(14,19);}
+function stamp(){return new Date().toLocaleString('ko-KR');}
+function setLog(s){$('log').textContent=s;}
+function setProgress(n){$('progressBar').style.width=n+'%';}
+function setActive(item){selectedId=item.id;currentBlob=item.audio;$('transcript').value=item.text||'';$('transcribeBtn').disabled=!item.audio;$('saveTextBtn').disabled=false;$('downloadTextBtn').disabled=false;$('copyBtn').disabled=false;renderList();}
+async function renderList(){
+ const items=await allItems();const root=$('recordings');root.innerHTML='';
+ if(!items.length){root.innerHTML='<div class="empty">아직 저장된 녹음이 없습니다.</div>';return;}
+ for(const item of items){
+  const row=document.createElement('div');row.className='item';
+  const main=document.createElement('div');main.className='item-main';
+  const title=document.createElement('div');title.className='item-title';title.textContent=item.name;
+  const meta=document.createElement('div');meta.className='item-meta';meta.textContent=stampFrom(item.created)+' · '+(item.text?'전사문 있음':'전사문 없음');
+  main.append(title,meta);
+  const actions=document.createElement('div');actions.className='item-actions';
+  const open=document.createElement('button');open.textContent='열기';open.onclick=()=>setActive(item);
+  const play=document.createElement('button');play.textContent='재생';play.onclick=()=>{const u=URL.createObjectURL(item.audio);const a=new Audio(u);a.play();a.onended=()=>URL.revokeObjectURL(u);};
+  const del=document.createElement('button');del.textContent='삭제';del.onclick=async()=>{if(confirm('이 녹음과 전사문을 삭제할까요?')){await new Promise((r,j)=>{const q=tx('readwrite').delete(item.id);q.onsuccess=r;q.onerror=()=>j(q.error)});if(selectedId===item.id){selectedId=null;currentBlob=null;$('transcript').value='';$('transcribeBtn').disabled=true;}renderList();}};
+  actions.append(open,play,del);row.append(main,actions);root.append(row);
+ }
+}
+function stampFrom(t){return new Date(t).toLocaleString('ko-KR');}
+function makeName(){return '녹음 '+new Date().toLocaleString('ko-KR').replace(/[.:]/g,'-');}
+async function saveAudio(blob,name){
+ const item={id:crypto.randomUUID(),name,created:Date.now(),audio:blob,text:''};
+ await putItem(item);setActive(item);await renderList();setLog('녹음 파일을 이 기기에 저장했습니다. 이제 전사를 시작할 수 있어요.');
+}
+function updateTimer(){const s=elapsed+(recorder&&recorder.state==='recording'?(Date.now()-startedAt)/1000:0);$('timer').textContent=fmtTime(s);}
+async function startRecording(){
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const types=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
+  recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  recorder.onstop=async()=>{const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});stream.getTracks().forEach(t=>t.stop());stream=null;await saveAudio(blob,makeName());};
+  recorder.start();startedAt=Date.now();ticker=setInterval(updateTimer,300);
+  $('recStatus').textContent='녹음 중';$('recordBtn').classList.add('recording');$('recordBtn').textContent='■';$('pauseBtn').disabled=false;$('stopBtn').disabled=false;
+ }catch(e){alert('마이크를 사용할 수 없습니다. HTTPS 주소(GitHub Pages)로 접속했는지와 마이크 권한을 확인해 주세요.\\n'+e.message);}
+}
+$('recordBtn').onclick=()=>{if(!recorder||recorder.state==='inactive')startRecording();else if(recorder.state==='paused'){recorder.resume();startedAt=Date.now();$('recStatus').textContent='녹음 중';$('pauseBtn').textContent='일시정지';}};
+$('pauseBtn').onclick=()=>{if(!recorder)return;if(recorder.state==='recording'){elapsed+=(Date.now()-startedAt)/1000;recorder.pause();$('recStatus').textContent='일시정지';$('pauseBtn').textContent='녹음 재개';}else if(recorder.state==='paused'){recorder.resume();startedAt=Date.now();$('recStatus').textContent='녹음 중';$('pauseBtn').textContent='일시정지';}updateTimer();};
+$('stopBtn').onclick=()=>{if(recorder&&recorder.state!=='inactive'){clearInterval(ticker);recorder.stop();elapsed=0;$('timer').textContent='00:00';$('recStatus').textContent='저장 중';$('recordBtn').classList.remove('recording');$('recordBtn').textContent='🎙';$('pauseBtn').disabled=true;$('stopBtn').disabled=true;$('pauseBtn').textContent='일시정지';}};
+$('audioInput').onchange=async e=>{const f=e.target.files[0];if(f){await saveAudio(f,f.name);$('audioInput').value='';}};
+async function loadASR(){
+ if(asr)return asr;
+ const model=$('modelSelect').value;
+ setLog('음성인식 모델을 불러오는 중입니다. 처음에는 모델 다운로드에 시간이 걸릴 수 있습니다.');
+ try{asr=await pipeline('automatic-speech-recognition',model,{progress_callback:p=>{if(p.status==='progress'&&p.progress!=null){setProgress(Math.round(p.progress));setLog('모델 다운로드 중: '+Math.round(p.progress)+'%');}}});return asr;}
+ catch(e){asr=null;throw e;}
+}
+async function toAudioFloat(blob){
+ const ctx=new (window.AudioContext||window.webkitAudioContext)();
+ const buf=await ctx.decodeAudioData(await blob.arrayBuffer());
+ const len=Math.ceil(buf.duration*16000);
+ const off=new OfflineAudioContext(1,len,16000);
+ const src=off.createBufferSource();src.buffer=buf;
+ const gain=off.createGain();gain.gain.value=1;src.connect(gain);gain.connect(off.destination);src.start();
+ const out=await off.startRendering();await ctx.close();return out.getChannelData(0);
+}
+$('transcribeBtn').onclick=async()=>{
+ if(!currentBlob||!selectedId)return;
+ $('transcribeBtn').disabled=true;setProgress(0);
+ try{
+  const transcriber=await loadASR();setLog('음성을 분석하는 중입니다. 녹음 길이와 기기 성능에 따라 시간이 걸립니다.');
+  const audio=await toAudioFloat(currentBlob);
+  const result=await transcriber(audio,{language:'korean',task:'transcribe',chunk_length_s:30,stride_length_s:5});
+  $('transcript').value=(result.text||'').trim();setProgress(100);setLog('전사가 끝났습니다. 결과를 확인하고 필요한 부분을 수정해 주세요.');
+  await saveCurrentText(false);
+ }catch(e){console.error(e);setLog('전사 실패: '+e.message+'\\n모델 크기를 Base 또는 Tiny로 낮춰 다시 시도해 보세요.');alert('전사에 실패했습니다. 모델 크기를 낮추거나 다른 브라우저에서 다시 시도해 주세요.');}
+ finally{$('transcribeBtn').disabled=false;}
+};
+async function saveCurrentText(show=true){
+ if(!selectedId)return;
+ const items=await allItems();const item=items.find(x=>x.id===selectedId);if(!item)return;
+ item.text=$('transcript').value;await putItem(item);if(show)setLog('전사문을 저장했습니다.');renderList();
+}
+$('saveTextBtn').onclick=()=>saveCurrentText(true);
+$('downloadTextBtn').onclick=()=>{const blob=new Blob([$('transcript').value],{type:'text/plain;charset=utf-8'});download(blob,(selectedName()||'Transcribe')+'.txt');};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('transcript').value);setLog('전사문을 클립보드에 복사했습니다.');}catch{alert('복사 권한이 없어 복사하지 못했습니다.');}};
+function selectedName(){return allItems().then(a=>a.find(x=>x.id===selectedId)?.name.replace(/\.[^.]+$/,'')||'Transcribe');}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+(async()=>{try{db=await openDB();await renderList();}catch(e){setLog('브라우저 저장소를 열지 못했습니다: '+e.message);}})();
+</script>
+</body>
+</html>
